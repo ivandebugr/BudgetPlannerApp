@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div>
+                <h1>Finance Dashboard</h1>
+                <nav>
+                    <a href="/" class="active">Dashboard</a>
+                    <a href="/obligations">Obligations</a>
+                    <a href="/paycheck">Paycheck Planner</a>
+                </nav>
+            </div>
+            <span class="date">{{ now.strftime('%A, %B %-d, %Y') }}</span>
+        </header>
+
+        <!-- Stat Cards -->
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <div class="label">Current Balance</div>
+                <div class="value" id="balance">$300.00</div>
+                <div class="sub">Starting balance</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="label">Next Paycheck</div>
+                <div class="value" id="next-pay">$800</div>
+                <div class="sub" id="next-pay-date">~20th of month</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="label">Total Owed</div>
+                <div class="value" id="total-owed">$1,460.00</div>
+                <div class="sub">5 obligations remaining</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="label">Monthly Income</div>
+                <div class="value">~$1,600</div>
+                <div class="sub">Two paychecks per month</div>
+            </div>
+        </div>
+
+        <!-- Charts row -->
+        <div class="two-col">
+            <div class="card">
+                <h2>Spending by Category</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="spendingChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Monthly Trend</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom row: CC widget + obligations checklist -->
+        <div class="two-col">
+            <!-- Credit Card Widget -->
+            <div class="card">
+                <h2>Secured Credit Card</h2>
+                <div id="cc-widget">
+                    <div class="cc-bar-track">
+                        <div class="cc-bar-fill" id="cc-fill" style="width: 25%;"></div>
+                    </div>
+                    <div class="cc-stats">
+                        <span id="cc-balance">$125 / $500</span>
+                        <span id="cc-pct">25%</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">
+                        Gas &amp; groceries only. Paid off every payday.
+                    </p>
+                    <p style="color: var(--pink); font-size: 0.85rem; margin-top: 8px;" id="cc-note">
+                        ~$125 per 2-week period
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Obligations -->
+            <div class="card">
+                <h2>Obligations Checklist</h2>
+                <div id="obligations-list">
+                    <p style="color: var(--text-muted);">Loading...</p>
+                </div>
+                <div class="totals-row">
+                    <span>Remaining</span>
+                    <span class="remaining" id="remaining-total">$0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='charts.js') }}"></script>
+    <script>
+        // ── Load spending data and render charts ──
+        fetch('/api/spending')
+            .then(r => r.json())
+            .then(data => {
+                if (data.categories && Object.keys(data.categories).length > 0) {
+                    renderSpendingChart('spendingChart', data.categories);
+                    renderTrendChart('trendChart', data.by_month);
+                } else {
+                    document.getElementById('spendingChart').parentElement.innerHTML =
+                        '<p style="color: var(--text-muted); text-align: center; padding: 60px 0;">' +
+                        'No data yet. Drop your bank CSV into <code>uploads/export.csv</code></p>';
+                    document.getElementById('trendChart').parentElement.innerHTML =
+                        '<p style="color: var(--text-muted); text-align: center; padding: 60px 0;">' +
+                        'Trend will appear after CSV import.</p>';
+                }
+            });
+
+        // ── Load CC balance ──
+        fetch('/api/cc_balance')
+            .then(r => r.json())
+            .then(data => {
+                const pct = Math.round((data.balance / data.limit) * 100);
+                document.getElementById('cc-fill').style.width = pct + '%';
+                document.getElementById('cc-balance').textContent =
+                    `$${data.balance.toFixed(0)} / $${data.limit}`;
+                document.getElementById('cc-pct').textContent = pct + '%';
+            });
+
+        // ── Load obligations ──
+        function loadObligations() {
+            fetch('/api/obligations')
+                .then(r => r.json())
+                .then(items => {
+                    const list = document.getElementById('obligations-list');
+                    if (items.length === 0) {
+                        list.innerHTML = '<p style="color: var(--text-muted);">No obligations. Run seed_obligations.py first.</p>';
+                        return;
+                    }
+
+                    let remaining = 0;
+                    let unpaidCount = 0;
+                    list.innerHTML = items.map(ob => {
+                        if (!ob.paid) {
+                            remaining += ob.amount;
+                            unpaidCount++;
+                        }
+                        return `
+                            <div class="obligation-item ${ob.paid ? 'paid' : ''}">
+                                <div class="obligation-info">
+                                    <div class="name">${ob.name}</div>
+                                    <div class="due">Due: ${ob.due_date}</div>
+                                </div>
+                                <span class="obligation-amount">$${ob.amount.toFixed(2)}</span>
+                                <button class="toggle-btn ${ob.paid ? 'paid' : ''}"
+                                        onclick="toggleOb(${ob.id})">
+                                    ${ob.paid ? 'Paid' : 'Mark Paid'}
+                                </button>
+                            </div>`;
+                    }).join('');
+
+                    document.getElementById('remaining-total').textContent =
+                        '$' + remaining.toFixed(2);
+                    document.getElementById('total-owed').textContent =
+                        '$' + remaining.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    document.querySelector('.stat-card.purple .sub').textContent =
+                        unpaidCount + ' obligation' + (unpaidCount !== 1 ? 's' : '') + ' remaining';
+                });
+        }
+
+        function toggleOb(id) {
+            fetch(`/api/obligations/${id}/toggle`, { method: 'POST' })
+                .then(() => loadObligations());
+        }
+
+        loadObligations();
+    </script>
+</body>
+</html>

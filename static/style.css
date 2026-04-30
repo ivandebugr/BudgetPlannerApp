@@ -1,0 +1,411 @@
+/* ── CSS Variables (Dark Theme) ──────────────────────────────────── */
+:root {
+    --bg-primary: #0f172a;
+    --bg-card: #1e293b;
+    --border-card: #334155;
+    --text-primary: #e2e8f0;
+    --text-muted: #64748b;
+    --green: #22c55e;
+    --blue: #3b82f6;
+    --orange: #f97316;
+    --purple: #8b5cf6;
+    --pink: #ec4899;
+    --red: #ef4444;
+    --radius: 12px;
+}
+
+/* ── Reset & Base ────────────────────────────────────────────────── */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+a {
+    color: var(--blue);
+    text-decoration: none;
+}
+a:hover {
+    text-decoration: underline;
+}
+
+/* ── Layout ──────────────────────────────────────────────────────── */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* ── Header ──────────────────────────────────────────────────────── */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 0 8px;
+    border-bottom: 1px solid var(--border-card);
+    margin-bottom: 32px;
+}
+
+header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+header .date {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+nav {
+    display: flex;
+    gap: 24px;
+    padding: 16px 0 0;
+}
+
+nav a {
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 8px 0;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+nav a:hover,
+nav a.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--blue);
+    text-decoration: none;
+}
+
+/* ── Stat Cards Grid ─────────────────────────────────────────────── */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius);
+    padding: 24px;
+}
+
+.stat-card .label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.stat-card .value {
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.stat-card .sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.stat-card.green .value { color: var(--green); }
+.stat-card.blue .value  { color: var(--blue); }
+.stat-card.orange .value { color: var(--orange); }
+.stat-card.purple .value { color: var(--purple); }
+.stat-card.pink .value  { color: var(--pink); }
+.stat-card.red .value   { color: var(--red); }
+
+/* ── Cards / Panels ──────────────────────────────────────────────── */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.card h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+}
+
+/* ── Two-column layout ───────────────────────────────────────────── */
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 768px) {
+    .two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Obligations List ────────────────────────────────────────────── */
+.obligation-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-card);
+}
+
+.obligation-item:last-child {
+    border-bottom: none;
+}
+
+.obligation-info {
+    flex: 1;
+}
+
+.obligation-info .name {
+    font-weight: 600;
+}
+
+.obligation-info .due {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.obligation-amount {
+    font-weight: 700;
+    margin-right: 16px;
+    color: var(--purple);
+}
+
+.obligation-item.paid .obligation-info .name {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+.obligation-item.paid .obligation-amount {
+    opacity: 0.5;
+}
+
+/* ── Toggle Button ───────────────────────────────────────────────── */
+.toggle-btn {
+    background: var(--border-card);
+    border: none;
+    color: var(--text-primary);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.toggle-btn:hover {
+    background: var(--blue);
+}
+
+.toggle-btn.paid {
+    background: var(--green);
+    color: #0f172a;
+}
+
+/* ── Badge ───────────────────────────────────────────────────────── */
+.badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.badge.urgent   { background: var(--red);    color: #fff; }
+.badge.soon     { background: var(--orange); color: #0f172a; }
+.badge.flexible { background: var(--border-card); color: var(--text-muted); }
+
+/* ── Credit Card Widget ──────────────────────────────────────────── */
+.cc-bar-track {
+    height: 20px;
+    background: var(--border-card);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+
+.cc-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    border-radius: 10px;
+    transition: width 0.4s ease;
+}
+
+.cc-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* ── Paycheck Cards ──────────────────────────────────────────────── */
+.paycheck-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative;
+    border-left: 4px solid var(--green);
+}
+
+.paycheck-card .pc-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.paycheck-card .pc-amount {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--green);
+    margin: 4px 0 12px;
+}
+
+.paycheck-card .pc-payments {
+    list-style: none;
+}
+
+.paycheck-card .pc-payments li {
+    padding: 4px 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.paycheck-card .pc-payments li::before {
+    content: "- ";
+    color: var(--red);
+    font-weight: 700;
+}
+
+.paycheck-card .pc-remaining {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-card);
+    font-weight: 600;
+}
+
+.paycheck-card .pc-remaining.negative {
+    color: var(--red);
+}
+
+.paycheck-card .pc-note {
+    font-size: 0.8rem;
+    color: var(--orange);
+    margin-top: 8px;
+    font-style: italic;
+}
+
+/* ── Timeline connector ──────────────────────────────────────────── */
+.timeline {
+    position: relative;
+    padding-left: 32px;
+}
+
+.timeline::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border-card);
+}
+
+.timeline .paycheck-card {
+    position: relative;
+}
+
+.timeline .paycheck-card::after {
+    content: "";
+    position: absolute;
+    left: -28px;
+    top: 28px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid var(--bg-primary);
+}
+
+/* ── Incoming banner ─────────────────────────────────────────────── */
+.incoming-banner {
+    background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(139,92,246,0.1));
+    border: 1px dashed var(--blue);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.incoming-banner .ib-label {
+    color: var(--blue);
+    font-weight: 600;
+}
+
+.incoming-banner .ib-amount {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--blue);
+}
+
+/* ── Totals row ──────────────────────────────────────────────────── */
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 2px solid var(--border-card);
+    margin-top: 8px;
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.totals-row .remaining {
+    color: var(--purple);
+}
+
+/* ── Chart containers ────────────────────────────────────────────── */
+.chart-container {
+    position: relative;
+    width: 100%;
+    max-height: 350px;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .stat-card .value {
+        font-size: 1.4rem;
+    }
+}

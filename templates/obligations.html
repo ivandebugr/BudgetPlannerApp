@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obligations - Finance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Obligations</h1>
+                <nav>
+                    <a href="/">Dashboard</a>
+                    <a href="/obligations" class="active">Obligations</a>
+                    <a href="/paycheck">Paycheck Planner</a>
+                </nav>
+            </div>
+            <span class="date">{{ now.strftime('%A, %B %-d, %Y') }}</span>
+        </header>
+
+        <!-- Summary Banner -->
+        <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+            <div class="stat-card purple">
+                <div class="label">Total Owed</div>
+                <div class="value" id="ob-total">$0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="label">Paid Off</div>
+                <div class="value" id="ob-paid">$0</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="label">Remaining</div>
+                <div class="value" id="ob-remaining">$0</div>
+            </div>
+        </div>
+
+        <!-- Obligation Cards -->
+        <div id="ob-cards" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+
+        <!-- Paycheck Assignment Timeline -->
+        <div class="card" style="margin-top: 32px;">
+            <h2>Paycheck Assignment Timeline</h2>
+            <div class="timeline" id="timeline">
+                <div class="paycheck-card">
+                    <div class="pc-date">May 5 Paycheck — $750</div>
+                    <ul class="pc-payments">
+                        <li>Subscription Renewal: $60</li>
+                        <li>CC Payoff ~$125</li>
+                    </ul>
+                    <div class="pc-remaining">Remaining: ~$565</div>
+                </div>
+                <div class="paycheck-card">
+                    <div class="pc-date">May 20 Paycheck — $750</div>
+                    <ul class="pc-payments">
+                        <li>Personal Loan A: $200</li>
+                        <li>CC Payoff ~$125</li>
+                    </ul>
+                    <div class="pc-remaining">Remaining: ~$425</div>
+                </div>
+                <div class="paycheck-card">
+                    <div class="pc-date">Jun 5 Paycheck — $800</div>
+                    <ul class="pc-payments">
+                        <li>Tuition Deposit: $300</li>
+                        <li>CC Payoff ~$125</li>
+                    </ul>
+                    <div class="pc-remaining">Remaining: ~$375</div>
+                </div>
+                <div class="paycheck-card">
+                    <div class="pc-date">Jun 20 Paycheck — $800</div>
+                    <ul class="pc-payments">
+                        <li>Annual Membership: $500</li>
+                        <li>CC Payoff ~$125</li>
+                    </ul>
+                    <div class="pc-remaining">Remaining: ~$175</div>
+                </div>
+                <div class="paycheck-card">
+                    <div class="pc-date">Jul 5 Paycheck — $800</div>
+                    <ul class="pc-payments">
+                        <li>Personal Loan B: $400</li>
+                        <li>CC Payoff ~$125</li>
+                    </ul>
+                    <div class="pc-remaining">Remaining: ~$275</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        fetch('/api/obligations')
+            .then(r => r.json())
+            .then(items => {
+                let total = 0, paid = 0, remaining = 0;
+
+                const cards = items.map(ob => {
+                    total += ob.amount;
+                    if (ob.paid) paid += ob.amount;
+                    else remaining += ob.amount;
+
+                    // Priority badge
+                    let badge = '';
+                    if (ob.due_date && ob.due_date.match(/^\d{4}-\d{2}/)) {
+                        const due = new Date(ob.due_date);
+                        const now = new Date();
+                        const daysLeft = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
+                        if (daysLeft <= 14) badge = '<span class="badge urgent">Urgent</span>';
+                        else if (daysLeft <= 30) badge = '<span class="badge soon">Soon</span>';
+                    } else if (ob.due_date === 'Soon') {
+                        badge = '<span class="badge soon">Soon</span>';
+                    } else {
+                        badge = '<span class="badge flexible">Flexible</span>';
+                    }
+
+                    return `
+                        <div class="card" style="border-left: 4px solid ${ob.paid ? 'var(--green)' : 'var(--purple)'}; ${ob.paid ? 'opacity: 0.6;' : ''}">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                                <div>
+                                    <h2 style="margin-bottom: 4px; ${ob.paid ? 'text-decoration: line-through;' : ''}">${ob.name}</h2>
+                                    <span style="font-size: 0.8rem; color: var(--text-muted);">Due: ${ob.due_date}</span>
+                                    ${badge}
+                                </div>
+                                <span style="font-size: 1.5rem; font-weight: 700; color: ${ob.paid ? 'var(--green)' : 'var(--purple)'};">
+                                    $${ob.amount.toFixed(2)}
+                                </span>
+                            </div>
+                            <button class="toggle-btn ${ob.paid ? 'paid' : ''}"
+                                    onclick="toggleOb(${ob.id})" style="width: 100%;">
+                                ${ob.paid ? 'Paid — Click to Undo' : 'Mark as Paid'}
+                            </button>
+                        </div>`;
+                }).join('');
+
+                document.getElementById('ob-cards').innerHTML = cards;
+                document.getElementById('ob-total').textContent = '$' + total.toFixed(2);
+                document.getElementById('ob-paid').textContent = '$' + paid.toFixed(2);
+                document.getElementById('ob-remaining').textContent = '$' + remaining.toFixed(2);
+            });
+
+        function toggleOb(id) {
+            fetch(`/api/obligations/${id}/toggle`, { method: 'POST' })
+                .then(() => location.reload());
+        }
+    </script>
+</body>
+</html>

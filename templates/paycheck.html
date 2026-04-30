@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paycheck Planner - Finance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Paycheck Planner</h1>
+                <nav>
+                    <a href="/">Dashboard</a>
+                    <a href="/obligations">Obligations</a>
+                    <a href="/paycheck" class="active">Paycheck Planner</a>
+                </nav>
+            </div>
+            <span class="date">{{ now.strftime('%A, %B %-d, %Y') }}</span>
+        </header>
+
+        <!-- Starting Balance + Insurance Banner -->
+        <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="stat-card green">
+                <div class="label">Starting Balance</div>
+                <div class="value">$300.00</div>
+                <div class="sub">Beginning of period</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="label">Monthly Income (est.)</div>
+                <div class="value">~$1,600</div>
+                <div class="sub">Two paychecks: 5th and 20th</div>
+            </div>
+        </div>
+
+        <!-- CC Balance Tracker -->
+        <div class="card">
+            <h2>Credit Card Cycle</h2>
+            <p style="color: var(--text-muted); margin-bottom: 12px;">
+                Secured card ($500 limit) &mdash; used only for gas &amp; groceries.
+                Spend ~$125 per 2-week period, pay off entirely each payday.
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; text-align: center;">
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">May 5</div>
+                    <div style="color: var(--green); font-weight: 600;">Pay $125</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Bal: $0</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">May 6-19</div>
+                    <div style="color: var(--pink); font-weight: 600;">Charge ~$125</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Bal: ~$125</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">May 20</div>
+                    <div style="color: var(--green); font-weight: 600;">Pay $125</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Bal: $0</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">May 21 - Jun 4</div>
+                    <div style="color: var(--pink); font-weight: 600;">Charge ~$125</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Bal: ~$125</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Jun 5</div>
+                    <div style="color: var(--green); font-weight: 600;">Pay $125</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Bal: $0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Paycheck Timeline -->
+        <h2 style="margin-bottom: 16px;">Paycheck-by-Paycheck Plan</h2>
+        <div class="timeline" id="paycheck-timeline"></div>
+    </div>
+
+    <script>
+        fetch('/api/paycheck_plan')
+            .then(r => r.json())
+            .then(plan => {
+                let runningBalance = plan.starting_balance;
+                const timeline = document.getElementById('paycheck-timeline');
+
+                const html = plan.paychecks.map(pc => {
+                    runningBalance += pc.gross;
+
+                    // Calculate total deductions
+                    let deductions = 0;
+                    const paymentItems = pc.payments.map(p => {
+                        const match = p.match(/\$([0-9,.]+)/);
+                        if (match) deductions += parseFloat(match[1].replace(',', ''));
+                        return `<li>${p}</li>`;
+                    }).join('');
+
+                    runningBalance -= deductions;
+                    const isNeg = runningBalance < 0;
+
+                    return `
+                        <div class="paycheck-card">
+                            <div class="pc-date">${formatDate(pc.date)}</div>
+                            <div class="pc-amount">+$${pc.gross.toFixed(2)}</div>
+                            <ul class="pc-payments">${paymentItems}</ul>
+                            <div class="pc-remaining ${isNeg ? 'negative' : ''}">
+                                Running balance: $${runningBalance.toFixed(2)}
+                            </div>
+                            ${pc.notes ? `<div class="pc-note">${pc.notes}</div>` : ''}
+                        </div>`;
+                }).join('');
+
+                timeline.innerHTML = html;
+            });
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr + 'T00:00:00');
+            return d.toLocaleDateString('en-US', {
+                weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+            });
+        }
+    </script>
+</body>
+</html>

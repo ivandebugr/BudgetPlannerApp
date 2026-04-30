@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+.env
+
+# SQLite database (contains personal data)
+*.db
+*.sqlite
+*.sqlite3
+
+# Bank CSV exports (contain personal data)
+uploads/*.csv
+uploads/*.CSV
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
